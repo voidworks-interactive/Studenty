@@ -31,6 +31,18 @@ jobs:
               | jq -sc 'add | [.[] | select(any(.assets[]?; (.name | endswith(".apk"))) | not) | {id, tag_name}]')"
           fi
 
+          compatible_targets='[]'
+          while IFS= read -r target; do
+            tag="$(jq -r '.tag_name' <<< "$target")"
+            if gh api "repos/${GITHUB_REPOSITORY}/contents/capacitor.config.json?ref=${tag}" >/dev/null 2>&1; then
+              compatible_targets="$(jq -cn --argjson current "$compatible_targets" \
+                --argjson target "$target" '$current + [$target]')"
+            else
+              echo "Skipping ${tag}: its source does not include the Android app configuration."
+            fi
+          done < <(jq -c '.[]' <<< "$targets")
+          targets="$compatible_targets"
+
           releases="$(jq -cn --argjson targets "$targets" \
             '{include: [$targets[] | {release_id: .id, release_tag: .tag_name}]}')"
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
@@ -61,6 +73,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-37
 
       - name: Install dependencies
         run: npm ci --ignore-scripts

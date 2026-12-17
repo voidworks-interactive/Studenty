@@ -1,4 +1,4 @@
-name: Multi-platform release packages
+name: Linux release packages
 
 on:
   release:
@@ -14,7 +14,6 @@ jobs:
     outputs:
       releases: ${{ steps.select.outputs.releases }}
       builds: ${{ steps.select.outputs.builds }}
-      macos_builds: ${{ steps.select.outputs.macos_builds }}
     steps:
       - name: Find releases without assets
         id: select
@@ -37,15 +36,11 @@ jobs:
             '{include: [$targets[] | {release_id: .id, release_tag: .tag_name}]}')"
           builds="$(jq -cn --argjson targets "$targets" \
             '{include: [$targets[] as$release | ["x86_64", "aarch64"][] as $arch \vert{} {release_id:$release.id, release_tag: $release.tag_name, arch:$arch}]}')"
-          macos_builds="$(jq -cn --argjson targets "$targets" \
-            '{include: [$targets[] as$release | ["arm64", "x64"][] as $arch \vert{} {release_id:$release.id, release_tag: $release.tag_name, arch:$arch}]}')"
 
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
-          echo "macos_builds=$macos_builds" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Linux (${{ matrix.arch }})
     needs: select-releases
     if: needs.select-releases.outputs.builds != '{"include":[]}'
     strategy:
@@ -89,5 +84,4 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
-          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-          flatpak-builder --user --arch="$TARGET_ARCH" --default-branch=stable --install-deps-from=flathub \
+          flatpak remote-add --user --if-not-exists flathub

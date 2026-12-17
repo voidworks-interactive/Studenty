@@ -16,7 +16,3 @@ A persistent, native Wayland desktop workspace for students built by VoidWorks I
 npm install
 npm start
 ```
-
-## Android
-
-Published releases also build `Studenty-android-universal.apk`, which supports Android phones and tablets. Notes, flashcards, settings, and attached images are saved on-device; student portals and study websites open in the Android browser.

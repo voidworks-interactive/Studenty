@@ -1,4 +1,4 @@
-name: Linux release packages
+name: Multi-platform release packages
 
 on:
   release:
@@ -14,6 +14,7 @@ jobs:
     outputs:
       releases: ${{ steps.select.outputs.releases }}
       builds: ${{ steps.select.outputs.builds }}
+      macos_builds: ${{ steps.select.outputs.macos_builds }}
     steps:
       - name: Find releases without assets
         id: select
@@ -35,12 +36,16 @@ jobs:
           releases="$(jq -cn --argjson targets "$targets" \
             '{include: [$targets[] | {release_id: .id, release_tag: .tag_name}]}')"
           builds="$(jq -cn --argjson targets "$targets" \
-            '{include: [$targets[] as $release | ["x86_64", "aarch64"][] as $arch | {release_id: $release.id, release_tag: $release.tag_name, arch: $arch}]}')"
+            '{include: [$targets[] as$release | ["x86_64", "aarch64"][] as $arch \vert{} {release_id:$release.id, release_tag: $release.tag_name, arch:$arch}]}')"
+          macos_builds="$(jq -cn --argjson targets "$targets" \
+            '{include: [$targets[] as$release | ["arm64", "x64"][] as $arch \vert{} {release_id:$release.id, release_tag: $release.tag_name, arch:$arch}]}')"
 
           echo "releases=$releases" >> "$GITHUB_OUTPUT"
           echo "builds=$builds" >> "$GITHUB_OUTPUT"
+          echo "macos_builds=$macos_builds" >> "$GITHUB_OUTPUT"
 
   build:
+    name: Linux (${{ matrix.arch }})
     needs: select-releases
     if: needs.select-releases.outputs.builds != '{"include":[]}'
     strategy:
@@ -86,56 +91,3 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak-builder --user --arch="$TARGET_ARCH" --default-branch=stable --install-deps-from=flathub \
-            --force-clean --repo=repo .flatpak-build flatpak/io.github.voidworks_interactive.Studenty.yml
-          flatpak build-bundle --arch="$TARGET_ARCH" repo "Studenty-${TARGET_ARCH}.flatpak" \
-            io.github.voidworks_interactive.Studenty stable
-
-      - name: Build Linux tarball
-        run: |
-          set -euo pipefail
-          package_dir="package/Studenty-linux-${{ matrix.arch }}"
-          mkdir -p "$package_dir/resources/app"
-          cp -R node_modules/electron/dist/. "$package_dir/"
-          mv "$package_dir/electron" "$package_dir/studenty"
-          cp main.js preload.js package.json "$package_dir/resources/app/"
-          cp -R renderer build "$package_dir/resources/app/"
-          tar -czf "Studenty-linux-${{ matrix.arch }}.tar.gz" -C package "Studenty-linux-${{ matrix.arch }}"
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.release_id }}-${{ matrix.arch }}
-          path: |
-            Studenty-${{ matrix.arch }}.flatpak
-            Studenty-linux-${{ matrix.arch }}.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-
-  publish:
-    needs: [select-releases, build]
-    if: needs.select-releases.outputs.releases != '{"include":[]}'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix: ${{ fromJSON(needs.select-releases.outputs.releases) }}
-    steps:
-      - name: Download packages for this release
-        uses: actions/download-artifact@v4
-        with:
-          pattern: release-${{ matrix.release_id }}-*
-          path: packages
-          merge-multiple: true
-
-      - name: Attach packages to source-only release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ matrix.release_id }}
-          RELEASE_TAG: ${{ matrix.release_tag }}
-        run: |
-          set -euo pipefail
-          assets="$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --jq '.assets | length')"
-          if [[ "$assets" != "0" ]]; then
-            echo "Release ${RELEASE_TAG} already has assets; leaving it unchanged."
-            exit 0
-          fi
-          gh release upload "$RELEASE_TAG" packages/* --repo "$GITHUB_REPOSITORY"

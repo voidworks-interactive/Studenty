@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Studenty</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -129,7 +129,7 @@
             </button>
             <button class="home-tool-card" id="home-open-portal-card">
               <div class="home-tool-title" id="home-active-portal-label">Open Student Portal</div>
-              <div class="muted-text">Launch the right-side slide-over portal panel</div>
+              <div class="muted-text" id="home-portal-description">Launch the right-side slide-over portal panel</div>
             </button>
             <button class="home-tool-card" data-goto="portals">
               <div class="home-tool-title">Portals &amp; Websites</div>
@@ -228,7 +228,7 @@
                 <p id="portal-home-url" class="muted-text">https://classroom.google.com</p>
               </div>
             </div>
-            <p class="portal-hero-desc">
+            <p class="portal-hero-desc" id="portal-home-description">
               Launch your active student portal in the right-side split panel for calls, chat, assignments, and file uploads without leaving your notes or fullscreen study tools.
             </p>
             <div class="portal-hero-actions">
@@ -401,6 +401,7 @@
     </div>
   </div>
 
+  <script src="android-bridge.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

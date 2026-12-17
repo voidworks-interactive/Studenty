@@ -157,11 +157,6 @@ function switchSection(sectionName, customTitle = null) {
 
 // --- Home Menu & Fullscreen Websites ---
 function openWebsiteFullscreen(site) {
-  if (window.studentyAPI.isAndroid) {
-    window.studentyAPI.openExternal(site.url);
-    return;
-  }
-
   const webview = document.getElementById('site-webview');
   const isSameSiteLoaded = state.activeWebsite && state.activeWebsite.id === site.id && Boolean(webview.getAttribute('src'));
 
@@ -225,7 +220,6 @@ function renderHome() {
 function renderPortalUI() {
   const active = getActivePortal();
   if (!active) return;
-  const isAndroid = window.studentyAPI.isAndroid;
 
   document.getElementById('header-portal-name').textContent = active.name;
   document.getElementById('header-portal-dot').style.background = active.color || '#3b82f6';
@@ -233,19 +227,10 @@ function renderPortalUI() {
   document.getElementById('portal-home-url').textContent = active.url;
   document.getElementById('portal-home-dot').style.background = active.color || '#3b82f6';
   document.getElementById('portal-panel-title').textContent = `${active.name} — ${active.url}`;
-  if (isAndroid) {
-    document.getElementById('portal-home-description').textContent =
-      'Open your student portal in the Android browser for calls, chat, assignments, and file uploads.';
-    document.getElementById('portal-home-open-btn').textContent = 'Open Portal in Browser';
-    document.getElementById('home-portal-description').textContent = 'Open your active student portal in the Android browser';
-  }
 
   const panel = document.getElementById('portal-panel');
   const label = document.getElementById('panel-state-label');
-  if (isAndroid) {
-    label.textContent = 'Browser';
-    document.getElementById('toggle-portal-btn').title = 'Open student portal in browser';
-  } else if (state.settings.portalPanelOpen) {
+  if (state.settings.portalPanelOpen) {
     panel.classList.remove('collapsed');
     panel.style.width = `${state.settings.portalPanelWidth || 520}px`;
     label.textContent = 'Hide';
@@ -324,20 +309,12 @@ function renderPortalUI() {
 
 async function selectPortal(portalId, openPanel = true) {
   state.settings.activePortalId = portalId;
-  const active = getActivePortal();
-  if (window.studentyAPI.isAndroid) {
-    state.settings.portalPanelOpen = false;
-    if (openPanel && active) window.studentyAPI.openExternal(active.url);
-    await persistSettings();
-    renderPortalUI();
-    return;
-  }
-
   if (openPanel) {
     state.settings.portalPanelOpen = true;
   }
   await persistSettings();
   const webview = document.getElementById('portal-webview');
+  const active = getActivePortal();
   if (active) {
     webview.setAttribute('src', active.url);
   }
@@ -624,10 +601,6 @@ function setupEvents() {
   });
 
   document.getElementById('home-open-portal-card').addEventListener('click', async () => {
-    if (window.studentyAPI.isAndroid) {
-      window.studentyAPI.openExternal(getActivePortal()?.url);
-      return;
-    }
     state.settings.portalPanelOpen = true;
     await persistSettings();
     renderPortalUI();
@@ -688,10 +661,6 @@ function setupEvents() {
 
   // Top bar portal toggle
   document.getElementById('toggle-portal-btn').addEventListener('click', async () => {
-    if (window.studentyAPI.isAndroid) {
-      window.studentyAPI.openExternal(getActivePortal()?.url);
-      return;
-    }
     state.settings.portalPanelOpen = !state.settings.portalPanelOpen;
     await persistSettings();
     renderPortalUI();
@@ -705,10 +674,6 @@ function setupEvents() {
 
   // Portal Home buttons
   document.getElementById('portal-home-open-btn').addEventListener('click', async () => {
-    if (window.studentyAPI.isAndroid) {
-      window.studentyAPI.openExternal(getActivePortal()?.url);
-      return;
-    }
     state.settings.portalPanelOpen = true;
     await persistSettings();
     renderPortalUI();
@@ -1077,8 +1042,6 @@ async function init() {
   const backendInfo = document.getElementById('settings-backend-info');
   if (loaded.platformInfo?.platform === 'linux') {
     backendInfo.textContent = loaded.platformInfo.wayland ? 'Display: Wayland Native' : 'Display: Linux Desktop';
-  } else if (loaded.platformInfo?.platform === 'android') {
-    backendInfo.textContent = 'Android app';
   } else {
     backendInfo.textContent = 'Display: Desktop';
   }

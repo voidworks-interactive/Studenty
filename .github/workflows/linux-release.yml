@@ -26,10 +26,10 @@ jobs:
 
           if [[ "$EVENT_NAME" == "release" ]]; then
             targets="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" \
-              | jq -c 'if any(.assets[]?; (.name | (endswith(".flatpak") or endswith(".tar.gz")))) then [] else [{id, tag_name}] end')"
+              | jq -c 'if (.assets | length) == 0 then [{id, tag_name}] else [] end')"
           else
             targets="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-              | jq -sc 'add | [.[] | select(any(.assets[]?; (.name | (endswith(".flatpak") or endswith(".tar.gz")))) | not) | {id, tag_name}]')"
+              | jq -sc 'add | [.[] | select((.assets | length) == 0) | {id, tag_name}]')"
           fi
 
           releases="$(jq -cn --argjson targets "$targets" \
@@ -133,10 +133,9 @@ jobs:
           RELEASE_TAG: ${{ matrix.release_tag }}
         run: |
           set -euo pipefail
-          assets="$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" \
-            --jq '[.assets[] | select(.name | (endswith(".flatpak") or endswith(".tar.gz")))] | length')"
+          assets="$(gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --jq '.assets | length')"
           if [[ "$assets" != "0" ]]; then
-            echo "Release ${RELEASE_TAG} already has Linux packages; leaving them unchanged."
+            echo "Release ${RELEASE_TAG} already has assets; leaving it unchanged."
             exit 0
           fi
           gh release upload "$RELEASE_TAG" packages/* --repo "$GITHUB_REPOSITORY"
